@@ -6,24 +6,36 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class StorePerguntaRequest extends FormRequest
 {
-    /**
-     * Determina se o usuário está autorizado a fazer esta requisição.
-     */
     public function authorize(): bool
     {
         return true;
     }
 
-    /**
-     * TICKET #001: Implemente aqui as regras de validação estritas.
-     * Requisitos:
-     * - texto: obrigatório, string, mínimo de 10 caracteres, máximo de 255.
-     * - evento_id: obrigatório, deve existir na tabela eventos.
-     */
+    protected function prepareForValidation(): void
+    {
+        $this->merge([
+            'evento_id' => $this->route('id') ?? $this->route('evento'),
+        ]);
+    }
+
     public function rules(): array
     {
         return [
-            // TODO (Dev Jr): Adicione as regras de validação para o Ticket #001
+            'texto'     => ['required', 'string', 'min:10', 'max:255'],
+            'evento_id' => ['required', 'integer', 'exists:eventos,id'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'texto.required'     => 'O texto da pergunta é obrigatório.',
+            'texto.string'       => 'O texto da pergunta deve ser válido.',
+            'texto.min'          => 'A pergunta deve ter pelo menos :min caracteres.',
+            'texto.max'          => 'A pergunta não pode passar de :max caracteres.',
+            'evento_id.required' => 'O evento é obrigatório.',
+            'evento_id.integer'  => 'O identificador do evento é inválido.',
+            'evento_id.exists'   => 'O evento informado não existe.',
         ];
     }
 }

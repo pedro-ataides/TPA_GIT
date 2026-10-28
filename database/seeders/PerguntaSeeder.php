@@ -7,32 +7,29 @@ use App\Models\Pergunta;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Hash;
 
 class PerguntaSeeder extends Seeder
 {
     public function run(): void
     {
-        $user = User::create([
-            'name' => 'nato-re',
-            'email' => 'nato-re@gmail.com',
-            'password' => Hash::make('12341234'),
-        ]);
+        // Recupera os dados criados pelo EventoSeeder
+        $user = User::first();
+        $eventoPrincipal = Evento::where('titulo', 'like', 'Palestra Principal%')->first();
+        $workshop = Evento::where('titulo', 'like', 'Workshop%')->first();
 
-        $eventoPrincipal = Evento::create([
-            'titulo'      => 'Palestra Principal: O Futuro da Computação em Nuvem',
-            'descricao'   => 'Evento corporativo de tecnologia com 500 participantes simultâneos.',
-            'data_evento' => Carbon::now(),
-        ]);
+        if (!$eventoPrincipal || !$workshop || !$user) {
+            $this->command->error('Rode o EventoSeeder primeiro!');
+            return;
+        }
 
-
-        // Injeta 5.000 perguntas de teste no evento principal para simular a carga pesada
+        // Injeta 5.000 perguntas de teste no evento principal
         $perguntas = [];
         $agora = Carbon::now();
 
         for ($i = 1; $i <= 5000; $i++) {
             $perguntas[] = [
-                'evento_id'  => 1,
+                'evento_id'  => $eventoPrincipal->id,
+                'user_id'    => $user->id,
                 'texto'      => "Pergunta de teste #{$i}: Como a arquitetura lida com alta demanda de acessos simultâneos?",
                 'status'     => 'pendente',
                 'created_at' => $agora->copy()->subSeconds(5000 - $i),
@@ -45,10 +42,16 @@ class PerguntaSeeder extends Seeder
             }
         }
 
-        // Injeta 5 perguntas no evento secundário
+        // Flush final (garante que o último lote não seja perdido se o número não for múltiplo de 500)
+        if (!empty($perguntas)) {
+            Pergunta::insert($perguntas);
+        }
+
+        // Injeta 5 perguntas no workshop
         for ($j = 1; $j <= 5; $j++) {
             Pergunta::create([
-                'evento_id'  => 2,
+                'evento_id'  => $workshop->id,
+                'user_id'    => $user->id,
                 'texto'      => "Pergunta do workshop #{$j}: O que é o Service Container?",
                 'status'     => 'aprovado',
             ]);
